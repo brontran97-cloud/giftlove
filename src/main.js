@@ -1,9 +1,9 @@
 import { categories, styles, blockDefinitions, templates, steps } from "./data.js";
 import { saveDraft, listDrafts, deleteDraft } from "./storage.js";
 import { createGiftHtml, downloadFile } from "./export.js";
-import { instagramDemoPosts } from "./instagram-demo.js";
 import { parseInstagramUrl } from "./instagram.js";
 
+const API_BASE = "https://giftlove-api.brontran97.workers.dev";
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -47,6 +47,8 @@ function createEmptyGift() {
     },
     media: [],
     instagramSource: null,
+    instagramEmbeds: [],
+    instagramProfileUrl: "",
     blocks: ["opening", "story", "gallery", "letter", "audio", "final"],
     privacy: "private",
     createdAt: new Date().toISOString()
@@ -110,6 +112,7 @@ function renderStep() {
   renderStepList();
   const renderers = [renderOccasionStep, renderMoodStep, renderStoryStep, renderMediaStep, renderSequenceStep, renderPreviewStep, renderExportStep];
   byId("builderContent").innerHTML = renderers[state.currentStep]();
+  if (state.currentStep === 6 && state.gift.lastShareUrl) renderShareQr(state.gift.lastShareUrl);
   bindStepEvents();
   byId("builderMainScroll")?.scrollTo?.(0, 0);
 }
@@ -171,61 +174,23 @@ function renderMediaStep() {
   const imageItems = state.gift.media.filter((item) => item.kind === "image");
   const audioItems = state.gift.media.filter((item) => item.kind === "audio");
   const videoItems = state.gift.media.filter((item) => item.kind === "video");
-  const ig = state.instagram;
-  const filteredPosts = instagramDemoPosts.filter((post) => ig.filter === "ALL" || post.type === ig.filter || (ig.filter === "IMAGE" && post.type === "CAROUSEL_ALBUM"));
-  const selectedCount = ig.selected.length;
-  const instagramPanel = ig.loaded ? `
-    <div class="ig-profile-summary"><div class="ig-avatar">${escapeHtml((ig.username || "G").slice(0,1).toUpperCase())}</div><div class="ig-profile-copy"><strong>@${escapeHtml(ig.username || "giftlove_demo")}</strong><small>Thư viện nội dung mẫu · 6 bài viết · 2.4K người theo dõi (minh họa)</small></div><span class="ig-demo-badge">DEMO DATA</span></div>
-    <div class="ig-demo-warning"><strong>Đang xem dữ liệu minh họa.</strong> Chưa kết nối Instagram thật. Giftlove không tải dữ liệu từ URL bạn nhập trong bản demo này.</div>
-    <div class="ig-toolbar"><div class="ig-filters">${[["ALL","Tất cả"],["IMAGE","Ảnh"],["CAROUSEL_ALBUM","Album"],["VIDEO","Reels"]].map(([key,label]) => `<button type="button" class="ig-filter ${ig.filter===key?"active":""}" data-ig-filter="${key}">${label}</button>`).join("")}</div><button type="button" class="ig-select-all" id="igSelectAll">${selectedCount===filteredPosts.reduce((n,p)=>n+(p.type==="CAROUSEL_ALBUM"?p.children:1),0)?"Bỏ chọn tất cả":"Chọn tất cả"}</button></div>
-    <div class="ig-post-grid">${filteredPosts.map((post) => {
-      const childCount = post.type === "CAROUSEL_ALBUM" ? post.children : 1;
-      const chosen = Array.from({length:childCount},(_,i)=>ig.selected.includes(`${post.id}-${i}`)).filter(Boolean).length;
-      const expanded = ig.expanded === post.id;
-      const assets = Array.from({length:childCount},(_,i)=>`/public/demo-media/memory-${((Number(post.id.slice(-2))+i-1)%6)+1}.jpg`);
-      return `<article class="ig-post-card ${chosen?"has-selection":""}"><div class="ig-post-cover"><img src="${post.image}" alt="Ảnh minh họa bài viết" loading="lazy"/><span class="ig-kind">${post.type==="CAROUSEL_ALBUM"?`▧ ${childCount} ảnh`:post.type==="VIDEO"?"▶ Reel":"Ảnh"}</span><span class="ig-date">${post.date}</span></div><div class="ig-post-body"><div class="ig-post-meta"><span>♡ ${post.likes}</span><span>${post.shortcode}</span></div><p>${escapeHtml(post.caption)}</p><div class="ig-post-actions"><button type="button" class="ig-expand" data-ig-expand="${post.id}">${expanded?"Thu gọn":"Chọn ảnh"} ${post.type==="CAROUSEL_ALBUM"?`(${childCount})`:""}</button><span>${chosen}/${childCount} đã chọn</span></div>${expanded?`<div class="ig-child-grid">${assets.map((src,i)=>`<button type="button" class="ig-child ${ig.selected.includes(`${post.id}-${i}`)?"selected":""}" data-ig-item="${post.id}-${i}" data-ig-src="${src}" data-ig-name="${post.shortcode}-${i+1}.jpg"><img src="${src}" alt="Ảnh ${i+1}"/><span>${ig.selected.includes(`${post.id}-${i}`)?"✓":"+"}</span></button>`).join("")}</div>`:""}</div></article>`;
-    }).join("")}</div>
-    <div class="ig-import-footer"><span><strong>${selectedCount}</strong> ảnh đã chọn</span><button type="button" class="button button-primary" id="igImportSelected" ${selectedCount?"":"disabled"}>Thêm ảnh đã chọn vào món quà →</button></div>
-  ` : `<div class="ig-empty-state"><span class="ig-empty-icon">◎</span><strong>Thư viện Instagram sẽ xuất hiện tại đây</strong><p>Nhập URL trang cá nhân hoặc link bài viết để xem luồng lựa chọn ảnh. Bản demo sử dụng dữ liệu mẫu, không đăng nhập Instagram.</p></div>`;
-  return `
-    <div class="step-heading"><div class="eyebrow">BƯỚC 04 · THÊM KỶ NIỆM</div><h1>Hãy để người ấy <em>nhìn thấy, nghe thấy.</em></h1><p>Chọn ảnh từ thiết bị hoặc thử luồng lấy ảnh từ Instagram. Chỉ thêm những hình ảnh bạn có quyền sử dụng.</p></div>
-    <div class="instagram-import-card"><div class="ig-heading"><div class="ig-logo">◎</div><div><strong>Nhập ảnh từ Instagram</strong><small>Dán URL trang cá nhân hoặc link bài viết</small></div><span class="ig-beta">IMPORT DEMO</span></div><div class="ig-url-row"><input id="instagramUrl" type="url" placeholder="https://www.instagram.com/username/" value="${escapeHtml(ig.url)}"/><button type="button" class="button button-dark" id="loadInstagramDemo">Xem thư viện <span>→</span></button></div><div class="ig-url-hint">Hỗ trợ định dạng URL profile, bài viết /p/ và Reel /reel/. Demo không kết nối hoặc thu thập dữ liệu Instagram thật.</div>${instagramPanel}</div>
-    <div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">▧</span><strong>Hoặc tải ảnh trực tiếp</strong><small>JPG, PNG, WEBP · Tối đa 10 ảnh · 4 MB mỗi ảnh</small></div><label class="button button-outline" for="imageUpload">Chọn ảnh</label><input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /></div>
-      <div class="media-preview-grid">${imageItems.map((item) => `<div class="media-thumb"><img src="${item.dataUrl}" alt="${escapeHtml(item.name)}" /><button type="button" data-remove-media="${item.id}" aria-label="Xóa ảnh">×</button><small>${escapeHtml(item.name)}</small></div>`).join("") || `<div class="empty-upload">Chưa có ảnh nào được thêm vào món quà.</div>`}</div>
-    </div>
-    <div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">♫</span><strong>Lời nhắn bằng giọng nói</strong><small>MP3, M4A, WAV, OGG · Tối đa 12 MB</small></div><label class="button button-outline" for="audioUpload">Thêm âm thanh</label><input id="audioUpload" type="file" accept="audio/*" hidden /></div>
-      ${audioItems.map((item) => `<div class="media-file-row"><span>♫</span><div><strong>${escapeHtml(item.name)}</strong><small>${formatBytes(item.size)}</small></div><button type="button" data-remove-media="${item.id}">Xóa</button></div>`).join("") || `<div class="empty-upload compact">Chưa có lời nhắn âm thanh.</div>`}
-    </div>
-    <div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">▷</span><strong>Video ngắn</strong><small>MP4, WEBM, MOV · Tối đa 15 MB</small></div><label class="button button-outline" for="videoUpload">Thêm video</label><input id="videoUpload" type="file" accept="video/mp4,video/webm,video/quicktime" hidden /></div>
-      ${videoItems.map((item) => `<div class="media-file-row"><span>▷</span><div><strong>${escapeHtml(item.name)}</strong><small>${formatBytes(item.size)}</small></div><button type="button" data-remove-media="${item.id}">Xóa</button></div>`).join("") || `<div class="empty-upload compact">Chưa có video nào.</div>`}
-    </div>
-    <p class="hint-note">Ảnh đã chọn được đưa vào bản nháp trên thiết bị. URL quà tặng trực tuyến và đồng bộ đa thiết bị chưa được kết nối trong demo.</p>`;
-}
-
-async function importInstagramSelection() {
-  const selected = state.instagram.selected;
-  if (!selected.length) return;
-  const chosen = [];
-  for (const key of selected) {
-    const post = instagramDemoPosts.find((item) => key.startsWith(`${item.id}-`));
-    if (!post) continue;
-    const index = Number(key.slice(post.id.length + 1));
-    const assetUrl = `/public/demo-media/memory-${((Number(post.id.slice(-2))+index-1)%6)+1}.jpg`;
-    try {
-      const response = await fetch(assetUrl);
-      if (!response.ok) throw new Error("Không tải được ảnh demo.");
-      const blob = await response.blob();
-      const dataUrl = await readFileAsDataUrl(new File([blob], `${post.shortcode}-${index+1}.jpg`, {type:"image/jpeg"}));
-      chosen.push({ id: makeId(), kind:"image", name:`${post.shortcode}-${index+1}.jpg`, size:blob.size, type:"image/jpeg", dataUrl, source:"instagram-demo", sourcePost:post.shortcode, sourceUrl:`https://www.instagram.com/p/${post.shortcode}/`, sourceIndex:index+1 });
-    } catch (error) { showToast(error.message || "Không thể thêm ảnh."); }
-  }
-  const existing = state.gift.media.filter((item) => item.kind === "image").length;
-  const available = Math.max(0, 10-existing);
-  state.gift.media.push(...chosen.slice(0, available));
-  state.gift.instagramSource = { mode:"demo", username:state.instagram.username, url:state.instagram.url };
-  state.instagram.selected = [];
-  renderStep();
-  showToast(`Đã thêm ${Math.min(chosen.length,available)} ảnh mẫu vào món quà.`);
+  const embeds = state.gift.instagramEmbeds || [];
+  const profileUrl = state.gift.instagramProfileUrl || "";
+  return [
+    '<div class="step-heading"><div class="eyebrow">BƯỚC 04 · THÊM KỶ NIỆM</div><h1>Hãy để người ấy <em>nhìn thấy, nghe thấy.</em></h1><p>Thêm hình ảnh và âm thanh của riêng bạn. Chỉ đưa vào quà tặng nội dung bạn có quyền sử dụng.</p></div>',
+    '<div class="instagram-import-card"><div class="ig-heading"><div class="ig-logo">◎</div><div><strong>Kết nối nội dung Instagram</strong><small>Hồ sơ cá nhân hoặc link bài viết, album, Reel công khai</small></div><span class="ig-beta">OFFICIAL EMBED</span></div>',
+    '<div class="ig-url-row"><input id="instagramUrl" type="url" placeholder="https://www.instagram.com/p/... hoặc /reel/..." value="' + escapeHtml(state.instagram.url || "") + '"/><button type="button" class="button button-dark" id="addInstagramLink">Kiểm tra & thêm →</button></div>',
+    '<div class="ig-url-hint">Link bài viết/Reel công khai được nhúng qua Meta oEmbed. Link trang cá nhân chỉ lưu dưới dạng liên kết mở hồ sơ; Giftlove không đăng nhập, không lấy cookie và không quét hàng loạt ảnh.</div>',
+    (profileUrl ? '<div class="media-file-row"><span>◎</span><div><strong>Liên kết hồ sơ Instagram</strong><small>' + escapeHtml(profileUrl) + '</small></div><a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">Mở</a><button type="button" data-remove-instagram-profile="1">Xóa</button></div>' : ''),
+    '<div class="ig-embed-list">' + (embeds.map((item,index) => '<div class="media-file-row"><span>◎</span><div><strong>Bài viết Instagram ' + (index+1) + '</strong><small>' + escapeHtml(item.url) + '</small></div><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">Xem</a><button type="button" data-remove-instagram="' + index + '">Xóa</button></div>').join("") || '<div class="empty-upload compact">Chưa thêm bài viết Instagram nào.</div>') + '</div></div>',
+    '<div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">▧</span><strong>Ảnh kỷ niệm</strong><small>JPG, PNG, WEBP · Tối đa 10 ảnh · 4 MB mỗi ảnh</small></div><label class="button button-outline" for="imageUpload">Chọn ảnh</label><input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /></div>',
+    '<div class="media-preview-grid">' + (imageItems.map((item) => '<div class="media-thumb"><img src="' + escapeHtml(item.dataUrl || "") + '" alt="' + escapeHtml(item.name) + '"/><button type="button" data-remove-media="' + item.id + '" aria-label="Xóa ảnh">×</button><small>' + escapeHtml(item.name) + '</small></div>').join("") || '<div class="empty-upload">Chưa có ảnh nào được thêm vào món quà.</div>') + '</div></div>',
+    '<div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">♫</span><strong>Lời nhắn bằng giọng nói</strong><small>MP3, M4A, WAV, OGG · Tối đa 12 MB</small></div><label class="button button-outline" for="audioUpload">Thêm âm thanh</label><input id="audioUpload" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm" hidden /></div>',
+    audioItems.map((item) => '<div class="media-file-row"><span>♫</span><div><strong>' + escapeHtml(item.name) + '</strong><small>' + formatBytes(item.size) + '</small></div><button type="button" data-remove-media="' + item.id + '">Xóa</button></div>').join("") || '<div class="empty-upload compact">Chưa có lời nhắn âm thanh.</div>',
+    '</div><div class="upload-card"><div class="upload-heading"><div><span class="upload-icon">▷</span><strong>Video ngắn</strong><small>MP4, WEBM, MOV · Tối đa 15 MB</small></div><label class="button button-outline" for="videoUpload">Thêm video</label><input id="videoUpload" type="file" accept="video/mp4,video/webm,video/quicktime" hidden /></div>',
+    videoItems.map((item) => '<div class="media-file-row"><span>▷</span><div><strong>' + escapeHtml(item.name) + '</strong><small>' + formatBytes(item.size) + '</small></div><button type="button" data-remove-media="' + item.id + '">Xóa</button></div>').join("") || '<div class="empty-upload compact">Chưa có video nào.</div>',
+    '</div><p class="hint-note">Khi xuất bản, ảnh, âm thanh và video bạn tải lên được lưu trong kho media riêng của Giftlove. Bản nháp vẫn có thể lưu trên thiết bị.</p>'
+  ].join("");
 }
 
 function renderSequenceStep() {
@@ -288,16 +253,19 @@ function previewBlock(blockId, gift) {
 }
 
 function renderExportStep() {
-  return `
-    <div class="step-heading"><div class="eyebrow">BƯỚC 07 · LƯU VÀ XUẤT QUÀ</div><h1>Món quà của bạn đã có <em>hình hài.</em></h1><p>Lưu bản nháp hoặc xuất thành một trang HTML độc lập để gửi dưới dạng tệp. Người nhận mở bằng trình duyệt, không cần cài ứng dụng.</p></div>
-    <div class="publish-summary"><div class="summary-art">${categoryById(state.gift.category).symbol}</div><div><span class="eyebrow">MÓN QUÀ CỦA BẠN</span><h3>${escapeHtml(state.gift.title)}</h3><p>Gửi đến ${escapeHtml(state.gift.recipientName)} · ${state.gift.blocks.length} phần · ${state.gift.media.length} tệp đính kèm</p></div></div>
-    <div class="export-options">
-      <button type="button" class="export-option primary-option" id="exportHtml"><span class="export-icon">↗</span><strong>Xuất trang quà HTML</strong><small>Tạo một tệp có thể mở độc lập trên trình duyệt và gửi như tệp đính kèm.</small><b>Tải tệp HTML →</b></button>
-      <button type="button" class="export-option" id="exportJson"><span class="export-icon">{ }</span><strong>Xuất dữ liệu JSON</strong><small>Lưu nội dung và media để nhập lại hoặc chuyển sang backend sau này.</small><b>Tải dữ liệu JSON →</b></button>
-    </div>
-    <button type="button" class="button button-outline full-width share-file-button" id="shareGiftFile">Chia sẻ tệp quà qua ứng dụng trên thiết bị ↗</button>
-    <div class="publish-state"><span class="state-dot"></span><div><strong>Xuất bản link riêng chưa được kết nối</strong><p>Để tạo URL công khai/riêng tư, QR, gửi email và lên lịch theo giờ của người nhận, cần kết nối API, cơ sở dữ liệu, lưu trữ media và dịch vụ gửi thư. Phiên bản này chưa giả lập các chức năng đó.</p></div></div>
-    <button type="button" class="button button-outline full-width" id="saveAndFinish">Lưu bản nháp trên thiết bị</button>`;
+  const lastShareUrl = state.gift.lastShareUrl || "";
+  return [
+    '<div class="step-heading"><div class="eyebrow">BƯỚC 07 · XUẤT BẢN VÀ CHIA SẺ</div><h1>Món quà của bạn đã sẵn sàng <em>để gửi đi.</em></h1><p>Xuất bản để tạo một đường link riêng và mã QR. Người nhận mở quà bằng trình duyệt, không cần tài khoản Giftlove.</p></div>',
+    '<div class="publish-summary"><div class="summary-art">' + categoryById(state.gift.category).symbol + '</div><div><span class="eyebrow">MÓN QUÀ CỦA BẠN</span><h3>' + escapeHtml(state.gift.title) + '</h3><p>Gửi đến ' + escapeHtml(state.gift.recipientName) + ' · ' + state.gift.blocks.length + ' phần · ' + state.gift.media.length + ' tệp đính kèm</p></div></div>',
+    '<button type="button" class="button button-primary full-width" id="publishGift">Xuất bản và tạo link + QR ↗</button>',
+    '<div class="publish-state"><span class="state-dot"></span><div><strong>Lưu trữ trực tuyến Giftlove</strong><p>Nội dung xuất bản được lưu thành phiên bản riêng. Quyền chỉnh sửa và quyền xem của người nhận sử dụng hai mã bảo mật khác nhau.</p></div></div>',
+    '<div id="giftSharePanel" ' + (lastShareUrl ? '' : 'hidden') + ' style="margin:20px 0;padding:20px;border:1px solid #e8e0d5;border-radius:18px;background:#fff"><strong>Đường link gửi người nhận</strong>',
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="giftShareUrl" readonly value="' + escapeHtml(lastShareUrl) + '" style="flex:1;min-width:200px;padding:12px;border:1px solid #ddd;border-radius:10px"/><button type="button" class="button button-outline" id="copyGiftLink">Sao chép link</button></div>',
+    '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div id="giftQrCode" style="width:192px;height:192px;padding:8px;background:#fff;border:1px solid #eee;border-radius:12px"></div><div><strong>Mã QR món quà</strong><p class="hint-note">Người nhận quét mã bằng camera điện thoại để mở quà.</p><button type="button" class="button button-outline" id="downloadGiftQr">Tải ảnh QR</button></div></div></div>',
+    '<div class="export-options"><button type="button" class="export-option primary-option" id="exportHtml"><span class="export-icon">↗</span><strong>Xuất trang quà HTML</strong><small>Tạo một tệp độc lập có thể mở trong trình duyệt.</small><b>Tải tệp HTML →</b></button><button type="button" class="export-option" id="exportJson"><span class="export-icon">{ }</span><strong>Xuất dữ liệu JSON</strong><small>Lưu nội dung để nhập lại hoặc chuyển thiết bị.</small><b>Tải dữ liệu JSON →</b></button></div>',
+    '<button type="button" class="button button-outline full-width share-file-button" id="shareGiftFile">Chia sẻ tệp quà qua ứng dụng trên thiết bị ↗</button>',
+    '<button type="button" class="button button-outline full-width" id="saveAndFinish">Lưu bản nháp trên thiết bị</button>'
+  ].join("");
 }
 
 function bindStepEvents() {
@@ -330,34 +298,18 @@ function bindStepEvents() {
   document.querySelectorAll("[data-open-when]").forEach((textarea) => textarea.addEventListener("input", () => { state.gift.story.openWhenLetters[Number(textarea.dataset.openWhen)].message = textarea.value; }));
   document.querySelectorAll("[data-ornament]").forEach((input) => input.addEventListener("input", () => { state.gift.story.ornamentMessages[Number(input.dataset.ornament)] = input.value; }));
   byId("adventMessages")?.addEventListener("input", (event) => { state.gift.story.adventMessages = event.target.value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean).slice(0, 24); });
-  byId("loadInstagramDemo")?.addEventListener("click", () => {
-    const value = byId("instagramUrl")?.value.trim() || "";
-    const parsed = parseInstagramUrl(value);
-    if (!parsed) { showToast("Hãy nhập URL Instagram hợp lệ, dạng profile, /p/ hoặc /reel/."); byId("instagramUrl")?.focus(); return; }
-    state.instagram.url = value;
-    state.instagram.username = parsed.username;
-    state.instagram.loaded = true;
-    state.instagram.filter = "ALL";
-    state.instagram.selected = [];
-    state.instagram.expanded = parsed.type === "post" ? instagramDemoPosts[0].id : null;
-    renderStep();
-    if (parsed.type === "post") showToast("Đã mở luồng xem trước một bài viết mẫu.");
-  });
-  byId("instagramUrl")?.addEventListener("input", (event) => { state.instagram.url = event.target.value; });
-  document.querySelectorAll("[data-ig-filter]").forEach((button) => button.addEventListener("click", () => { state.instagram.filter = button.dataset.igFilter; renderStep(); }));
-  document.querySelectorAll("[data-ig-expand]").forEach((button) => button.addEventListener("click", () => { state.instagram.expanded = state.instagram.expanded === button.dataset.igExpand ? null : button.dataset.igExpand; renderStep(); }));
-  document.querySelectorAll("[data-ig-item]").forEach((button) => button.addEventListener("click", () => {
-    const id = button.dataset.igItem;
-    state.instagram.selected = state.instagram.selected.includes(id) ? state.instagram.selected.filter((item) => item !== id) : [...state.instagram.selected, id];
+  byId("addInstagramLink")?.addEventListener("click", addInstagramLink);
+  document.querySelectorAll("[data-remove-instagram]").forEach((button) => button.addEventListener("click", () => {
+    state.gift.instagramEmbeds = (state.gift.instagramEmbeds || []).filter((item, index) => index !== Number(button.dataset.removeInstagram));
     renderStep();
   }));
-  byId("igSelectAll")?.addEventListener("click", () => {
-    const filtered = instagramDemoPosts.filter((post) => state.instagram.filter === "ALL" || post.type === state.instagram.filter || (state.instagram.filter === "IMAGE" && post.type === "CAROUSEL_ALBUM"));
-    const ids = filtered.flatMap((post) => Array.from({length:post.type === "CAROUSEL_ALBUM" ? post.children : 1},(_,i)=>`${post.id}-${i}`));
-    state.instagram.selected = ids.every((id) => state.instagram.selected.includes(id)) ? state.instagram.selected.filter((id) => !ids.includes(id)) : [...new Set([...state.instagram.selected,...ids])];
+  document.querySelectorAll("[data-remove-instagram-profile]").forEach((button) => button.addEventListener("click", () => {
+    state.gift.instagramProfileUrl = "";
     renderStep();
-  });
-  byId("igImportSelected")?.addEventListener("click", importInstagramSelection);
+  }));
+  byId("publishGift")?.addEventListener("click", publishGift);
+  byId("copyGiftLink")?.addEventListener("click", copyGiftLink);
+  byId("downloadGiftQr")?.addEventListener("click", downloadGiftQr);
   byId("imageUpload")?.addEventListener("change", (event) => handleFiles(event.target.files, "image"));
   byId("audioUpload")?.addEventListener("change", (event) => handleFiles(event.target.files, "audio"));
   byId("videoUpload")?.addEventListener("change", (event) => handleFiles(event.target.files, "video"));
@@ -477,6 +429,130 @@ async function goNext() {
   }
   await persistDraft();
   showToast("Bạn đã hoàn tất bản quà thử nghiệm. Hãy xuất trang HTML để gửi đi.");
+}
+
+async function apiRequest(path, options = {}) {
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || "Không thể kết nối dịch vụ Giftlove.");
+  return data;
+}
+
+async function addInstagramLink() {
+  const value = byId("instagramUrl")?.value.trim() || "";
+  const parsed = parseInstagramUrl(value);
+  if (!parsed) {
+    showToast("URL Instagram không hợp lệ. Hãy dán link profile, bài viết hoặc Reel.");
+    byId("instagramUrl")?.focus();
+    return;
+  }
+  state.instagram.url = value;
+  if (parsed.type === "profile") {
+    state.gift.instagramProfileUrl = "https://www.instagram.com/" + parsed.username + "/";
+    renderStep();
+    showToast("Đã thêm liên kết hồ sơ Instagram. Muốn nhúng ảnh/video cụ thể, hãy dùng link bài viết hoặc Reel công khai.");
+    return;
+  }
+  const button = byId("addInstagramLink");
+  if (button) { button.disabled = true; button.textContent = "Đang kiểm tra…"; }
+  try {
+    const result = await apiRequest("/api/instagram/oembed?url=" + encodeURIComponent(value));
+    state.gift.instagramEmbeds ||= [];
+    if (!state.gift.instagramEmbeds.some((item) => item.url === result.url)) state.gift.instagramEmbeds.push({ url: result.url, provider: "Instagram" });
+    renderStep();
+    showToast("Đã xác minh bài viết Instagram công khai và thêm vào món quà.");
+  } catch (error) {
+    showToast(error.message || "Instagram không thể cung cấp nội dung nhúng.");
+    if (button) { button.disabled = false; button.textContent = "Kiểm tra & thêm →"; }
+  }
+}
+
+function renderShareQr(url) {
+  const target = byId("giftQrCode");
+  if (!target) return;
+  target.innerHTML = "";
+  if (typeof QRCode === "undefined") { target.textContent = "Không tải được bộ tạo QR. Link bên cạnh vẫn dùng được."; return; }
+  new QRCode(target, { text: url, width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M });
+}
+
+async function publishGift() {
+  if (!state.gift.recipientName?.trim()) {
+    showToast("Hãy nhập tên người nhận trước khi xuất bản.");
+    state.currentStep = 0;
+    renderStep();
+    return;
+  }
+  const button = byId("publishGift");
+  if (button) { button.disabled = true; button.textContent = "Đang tải nội dung lên…"; }
+  try {
+    let access = state.gift.cloudAccess;
+    if (!access?.giftId || !access?.editToken) {
+      access = await apiRequest("/api/gifts", { method: "POST", body: JSON.stringify({ title: state.gift.title, category: state.gift.category }) });
+      state.gift.cloudAccess = { giftId: access.giftId, editToken: access.editToken };
+    }
+    for (const item of state.gift.media || []) {
+      if (item.assetId || !item.dataUrl) continue;
+      const comma = item.dataUrl.indexOf(",");
+      if (comma < 0) throw new Error("Không đọc được tệp " + item.name + ".");
+      const uploaded = await apiRequest("/api/gifts/" + access.giftId + "/assets", {
+        method: "POST",
+        body: JSON.stringify({
+          editToken: access.editToken,
+          fileName: item.name,
+          mimeType: item.type || item.dataUrl.slice(5, item.dataUrl.indexOf(";")),
+          dataBase64: item.dataUrl.slice(comma + 1)
+        })
+      });
+      item.assetId = uploaded.assetId;
+    }
+    const remoteGift = structuredClone(state.gift);
+    delete remoteGift.cloudAccess;
+    delete remoteGift.lastShareUrl;
+    remoteGift.media = (remoteGift.media || []).map((item) => { const copy = { ...item }; delete copy.dataUrl; return copy; });
+    await apiRequest("/api/gifts/" + access.giftId, { method: "PUT", body: JSON.stringify({ editToken: access.editToken, gift: remoteGift }) });
+    const published = await apiRequest("/api/gifts/" + access.giftId + "/publish", { method: "POST", body: JSON.stringify({ editToken: access.editToken }) });
+    state.gift.lastShareUrl = location.origin + "/?gift=" + encodeURIComponent(published.shareToken);
+    await persistDraft();
+    renderStep();
+    showToast("Đã xuất bản món quà. Link và mã QR đã sẵn sàng.");
+  } catch (error) {
+    showToast(error.message || "Xuất bản thất bại. Bản nháp vẫn được giữ trên thiết bị.");
+    if (button) { button.disabled = false; button.textContent = "Thử xuất bản lại ↗"; }
+  }
+}
+
+async function copyGiftLink() {
+  const value = byId("giftShareUrl")?.value || state.gift.lastShareUrl || "";
+  if (!value) return;
+  try { await navigator.clipboard.writeText(value); showToast("Đã sao chép link món quà."); }
+  catch { byId("giftShareUrl")?.select(); showToast("Hãy sao chép đường link đang được chọn."); }
+}
+
+function downloadGiftQr() {
+  const target = byId("giftQrCode");
+  const image = target?.querySelector("img");
+  const canvas = target?.querySelector("canvas");
+  const source = image?.src || canvas?.toDataURL("image/png");
+  if (!source) { showToast("QR chưa sẵn sàng."); return; }
+  const anchor = document.createElement("a");
+  anchor.href = source; anchor.download = "giftlove-qr.png"; anchor.click();
+}
+
+async function openSharedGift() {
+  const shareToken = new URLSearchParams(location.search).get("gift");
+  if (!shareToken) return false;
+  document.body.innerHTML = '<main style="max-width:560px;margin:12vh auto;padding:24px;text-align:center;font-family:Arial,sans-serif"><h1>Đang mở món quà…</h1><p>Giftlove đang tải trải nghiệm dành riêng cho bạn.</p></main>';
+  try {
+    const result = await apiRequest("/api/public/" + encodeURIComponent(shareToken));
+    const html = createGiftHtml(result.gift);
+    document.open(); document.write(html); document.close();
+  } catch (error) {
+    document.body.innerHTML = '<main style="max-width:560px;margin:12vh auto;padding:24px;text-align:center;font-family:Arial,sans-serif"><h1>Không mở được món quà</h1><p>' + escapeHtml(error.message) + '</p><p>Liên kết có thể đã bị thu hồi hoặc không còn tồn tại.</p><a href="/">Trở về Giftlove</a></main>';
+  }
+  return true;
 }
 
 function exportHtml() {
@@ -608,9 +684,14 @@ function bindGlobalEvents() {
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeBuilder(); closeDrafts(); } });
 }
 
-renderCollections();
-bindGlobalEvents();
-updateDraftCount();
+const sharedGiftRoute = new URLSearchParams(location.search).has("gift");
+if (!sharedGiftRoute) {
+  renderCollections();
+  bindGlobalEvents();
+  updateDraftCount();
+} else {
+  openSharedGift();
+}
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(() => {}));

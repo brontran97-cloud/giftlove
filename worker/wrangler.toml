@@ -1,0 +1,17 @@
+name = "giftlove-api"
+main = "src/index.js"
+compatibility_date = "2026-12-13"
+workers_dev = true
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "giftlove-db"
+database_id = "2744bc24-c535-4791-92e2-f69683cd91ec"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "giftlove-media"
+
+[vars]
+ALLOWED_ORIGINS = "https://giftlove-five.vercel.app,https://giftlove-brontran97-6467.vercel.app,https://giftlove-git-main-brontran97-6467.vercel.app,http://localhost:4173"
