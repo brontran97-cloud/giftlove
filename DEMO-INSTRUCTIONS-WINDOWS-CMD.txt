@@ -1,0 +1,31 @@
+GIFTLOVE DEMO v0.2.0
+
+REQUIREMENTS
+- Windows 10/11
+- Node.js 20 or newer
+
+RUN LOCALLY (Windows CMD)
+1. Extract giftlove-source-v0.2.0.zip.
+2. Open Command Prompt.
+3. Run:
+   cd /d C:\path\to\giftlove
+   npm run dev
+4. Open this address in your browser:
+   http://localhost:4173
+
+TRY THE INSTAGRAM IMPORT DEMO
+1. Click "Tạo món quà".
+2. Select any gift niche/template and fill in the recipient name.
+3. Continue to step 4, "Ảnh & âm thanh".
+4. Paste a URL such as:
+   https://www.instagram.com/example.user/
+   or https://www.instagram.com/p/ABC123/
+5. Click "Xem thư viện".
+6. Open an album, select individual images, then click "Thêm ảnh đã chọn vào món quà".
+
+IMPORTANT DEMO LIMITS
+- Instagram cards and photos are local illustrative demo data, not real Instagram results.
+- No Instagram login, scraping, API calls or third-party API tokens are used.
+- Gift drafts are stored locally in this browser.
+- The demo exports a standalone HTML gift file.
+- Public share URLs, real QR codes, cloud storage and cross-device sync are not implemented.

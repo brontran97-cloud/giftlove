@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#173c34" />
+  <meta name="description" content="Tạo món quà kỹ thuật số mang câu chuyện riêng: cầu hôn, thư tình, gia đình và Giáng sinh." />
+  <title>Giftlove — Create gifts with your story</title>
+  <link rel="manifest" href="/public/manifest.webmanifest" />
+  <link rel="icon" href="/public/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Giftlove - Trang chủ">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span><strong>giftlove</strong><small>digital gifts with a story</small></span>
+      </a>
+      <nav class="topnav" aria-label="Điều hướng chính">
+        <a href="#collections">Khám phá</a>
+        <a href="#how-it-works">Cách hoạt động</a>
+        <button class="nav-button" id="openDrafts" type="button">Bản nháp <span class="draft-count" id="draftCount">0</span></button>
+      </nav>
+      <button class="button button-dark button-small" id="startFromHeader" type="button">Tạo món quà <span aria-hidden="true">↗</span></button>
+    </header>
+
+    <main id="home">
+      <section class="hero section-wrap">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> DIGITAL GIFTS, MADE PERSONAL</div>
+          <h1>Có những điều<br /><em>nên được gửi đi</em><br />theo cách đặc biệt.</h1>
+          <p class="hero-description">Chọn một mẫu theo dịp, thêm những kỷ niệm của riêng bạn và gửi món quà kỹ thuật số qua một đường link hoặc mã QR.</p>
+          <div class="hero-actions">
+            <button class="button button-primary" id="startHero" type="button">Bắt đầu tạo quà <span aria-hidden="true">↗</span></button>
+            <a class="text-link" href="#collections">Khám phá các bộ sưu tập <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-proof"><span class="proof-avatars"><i>♡</i><i>✳</i><i>✦</i></span><span>Chọn mẫu · Cá nhân hóa · Gửi link hoặc QR</span></div>
+        </div>
+        <div class="hero-art" aria-label="Minh họa một món quà kỹ thuật số">
+          <div class="art-sun"></div>
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-card art-card-back"><span class="tiny-label">A NOTE FOR YOU</span><span class="back-flower">✿</span></div>
+          <div class="art-card art-card-front">
+            <div class="card-topline"><span>GỬI ĐẾN NGƯỜI THƯƠNG</span><span>✳</span></div>
+            <div class="envelope-heart">♡</div>
+            <p>“Có những khoảnh khắc<br />mình muốn giữ lại<br /><em>thật lâu.</em>”</p>
+            <div class="card-signature">— một người luôn nhớ</div>
+          </div>
+          <div class="art-stamp">made<br />with<br /><b>love</b></div>
+          <div class="art-spark spark-one">✧</div><div class="art-spark spark-two">✳</div><div class="art-spark spark-three">·</div>
+          <div class="art-caption">một điều nhỏ, một ý nghĩa lớn</div>
+        </div>
+      </section>
+
+      <section class="intro-strip section-wrap" id="how-it-works">
+        <span class="strip-kicker">KHÔNG PHẢI MỘT TẤM THIỆP THÔNG THƯỜNG</span>
+        <p>Một trang quà riêng được tạo từ <strong>câu chuyện của bạn</strong> — để người nhận có thể xem, nghe, cảm nhận và lưu giữ.</p>
+        <div class="strip-steps"><span>01 Chọn dịp</span><span>02 Kể câu chuyện</span><span>03 Gửi điều thương</span></div>
+      </section>
+
+      <section class="collections section-wrap" id="collections">
+        <div class="section-heading">
+          <div><div class="eyebrow">BỘ SƯU TẬP</div><h2>Món quà dành cho<br /><em>đúng người, đúng dịp.</em></h2></div>
+          <p>Chọn một điểm bắt đầu. Phần còn lại sẽ được dẫn dắt từng bước.</p>
+        </div>
+        <div class="collection-grid" id="collectionGrid"></div>
+      </section>
+
+      <section class="manifesto section-wrap">
+        <div class="manifesto-mark">“</div>
+        <div><p>Điều khiến một món quà trở nên đáng nhớ không phải là hiệu ứng đẹp nhất. Mà là <em>chi tiết chỉ hai người hiểu.</em></p><span>GIFTLOVE — TẠO TỪ ĐIỀU THẬT</span></div>
+      </section>
+
+      <section class="how-section section-wrap">
+        <div class="section-heading compact-heading"><div><div class="eyebrow">NHẸ NHÀNG TỪNG BƯỚC</div><h2>Từ một ý nghĩ<br /><em>thành món quà của riêng bạn.</em></h2></div></div>
+        <div class="how-grid">
+          <article><b>01</b><div class="how-icon">✳</div><h3>Chọn dịp & cảm xúc</h3><p>Cầu hôn, tỏ tình, gửi gia đình hay mùa Giáng sinh — chọn cách bạn muốn người nhận cảm nhận.</p></article>
+          <article><b>02</b><div class="how-icon">♡</div><h3>Kể một câu chuyện thật</h3><p>Trả lời vài câu hỏi gợi ý, thêm ảnh, video, lời nhắn hoặc âm thanh của chính bạn.</p></article>
+          <article><b>03</b><div class="how-icon">↗</div><h3>Xem trước & gửi đi</h3><p>Kiểm tra trải nghiệm trước khi xuất bản. Xuất trang quà độc lập để gửi hoặc lưu giữ.</p></article>
+        </div>
+      </section>
+
+      <section class="closing-cta section-wrap">
+        <div><div class="eyebrow">ĐIỀU BẠN MUỐN NÓI, XỨNG ĐÁNG ĐƯỢC GỬI ĐI</div><h2>Bắt đầu bằng<br /><em>một điều thật lòng.</em></h2></div>
+        <button class="button button-light" id="startClosing" type="button">Tạo món quà đầu tiên <span>↗</span></button>
+        <span class="closing-spark">✳</span>
+      </section>
+    </main>
+
+    <footer class="footer section-wrap"><a class="brand footer-brand" href="#home"><span class="brand-mark">✳</span><span><strong>giftlove</strong><small>digital gifts with a story</small></span></a><p>Digital gifts made from real memories.</p><span>© 2026 Giftlove · Bản thử nghiệm</span></footer>
+  </div>
+
+  <div class="builder-overlay" id="builderOverlay" aria-hidden="true">
+    <div class="builder-shell">
+      <header class="builder-header">
+        <a class="brand" href="#home"><span class="brand-mark">✳</span><span><strong>giftlove</strong><small>gift creator</small></span></a>
+        <div class="builder-progress-label" id="stepLabel">BƯỚC 1 / 7</div>
+        <button class="icon-button" id="closeBuilder" type="button" aria-label="Đóng trình tạo">×</button>
+      </header>
+      <div class="progress-track"><span id="progressFill"></span></div>
+      <div class="builder-layout">
+        <aside class="builder-aside">
+          <div class="aside-kicker">HÀNH TRÌNH TẠO QUÀ</div>
+          <h2>Không cần vội.<br /><em>Hãy kể điều của bạn.</em></h2>
+          <p>Mỗi bước chỉ cần một chút thông tin. Bạn có thể lưu nháp và quay lại bất cứ lúc nào trên thiết bị này.</p>
+          <ol class="step-list" id="stepList"></ol>
+          <div class="aside-note"><span>♡</span><p>Nội dung của bạn được giữ trong trình duyệt ở phiên bản thử nghiệm này.</p></div>
+        </aside>
+        <section class="builder-main">
+          <div class="builder-content" id="builderContent"></div>
+          <div class="builder-footer">
+            <button class="button button-quiet" id="backStep" type="button">← Quay lại</button>
+            <div class="builder-footer-right"><button class="text-button" id="saveDraft" type="button">Lưu bản nháp</button><button class="button button-primary" id="nextStep" type="button">Tiếp tục <span>→</span></button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="draftsModal" aria-hidden="true">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="draftsTitle">
+      <div class="modal-header"><div><div class="eyebrow">ĐÃ LƯU TRÊN THIẾT BỊ NÀY</div><h2 id="draftsTitle">Bản nháp của bạn</h2></div><button class="icon-button" id="closeDrafts" type="button" aria-label="Đóng">×</button></div>
+      <div id="draftList" class="draft-list"></div>
+      <div class="modal-bottom"><label class="button button-outline" for="importDraftFile">Nhập bản nháp .json</label><input id="importDraftFile" type="file" accept="application/json,.json" hidden /></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

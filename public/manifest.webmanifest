@@ -1,0 +1,13 @@
+{
+  "name": "Giftlove — Personalized digital gifts",
+  "short_name": "Giftlove",
+  "lang": "vi-VN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#173c34",
+  "description": "Create personalized digital gifts for love, family and special occasions.",
+  "icons": [
+    { "src": "/public/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

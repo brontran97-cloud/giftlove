@@ -1,0 +1,20 @@
+{
+  "name": "giftlove",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Personalized digital gift experience builder for love, family and Christmas occasions.",
+  "scripts": {
+    "restore": "node scripts/restore.mjs",
+    "predev": "node scripts/restore.mjs",
+    "dev": "node scripts/dev.mjs",
+    "prebuild": "node scripts/restore.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/dev.mjs",
+    "pretest": "node scripts/restore.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
